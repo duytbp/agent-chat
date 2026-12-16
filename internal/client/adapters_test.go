@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -189,5 +190,88 @@ func TestAllowlist(t *testing.T) {
 		if c.optedIn(me) != want {
 			t.Errorf("allowlist %q", value)
 		}
+	}
+}
+
+func TestAppIndexFiltersUnknownAndChildSessions(t *testing.T) {
+	c := sandbox(t)
+	path := filepath.Join(c.gemini, "antigravity", "conversation_summaries.db")
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	if err := c.discoverApp(ctx); !os.IsNotExist(err) {
+		t.Fatal("missing index should not be created")
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	// The test index deliberately has no title, message or transcript fields.
+	_, err = db.Exec(`CREATE TABLE conversation_summaries(conversation_id TEXT, source TEXT DEFAULT '',parent_conversation_id TEXT DEFAULT '',nesting_depth INTEGER DEFAULT 0,killed INTEGER DEFAULT 0,status TEXT DEFAULT 'CASCADE_RUN_STATUS_IDLE',last_user_input_time TEXT DEFAULT CURRENT_TIMESTAMP,last_modified_time TEXT DEFAULT CURRENT_TIMESTAMP)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range []string{"source='CORTEX_TRAJECTORY_SOURCE_CLI'", "parent_conversation_id='parent'", "nesting_depth=1", "killed=1", "status='unknown'", "last_user_input_time=datetime('now','-2 hours')"} {
+		if _, err = db.Exec(`DELETE FROM conversation_summaries`); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = db.Exec(`INSERT INTO conversation_summaries(conversation_id) VALUES (?)`, secondID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = db.Exec("UPDATE conversation_summaries SET " + change); err != nil {
+			t.Fatal(err)
+		}
+		if err = c.discoverApp(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = os.Stat(filepath.Join(c.state, "agy-app", secondID)); !os.IsNotExist(err) {
+			t.Fatalf("unexpected registration for %s", change)
+		}
+	}
+	if _, err = db.Exec(`INSERT INTO conversation_summaries(conversation_id) VALUES (?)`, firstID); err != nil {
+		t.Fatal(err)
+	}
+	if err = c.discoverApp(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = os.Stat(filepath.Join(c.state, "agy-app", firstID)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestClaudeActivityTracksUserNotDaemon(t *testing.T) {
+	c := sandbox(t)
+	testServer(t, &c, "")
+	ctx := t.Context()
+	r := registry{SessionID: firstID, PID: os.Getpid(), Kind: "interactive", Entrypoint: "cli", Name: "review", Status: "idle", UpdatedAt: time.Now().Add(-time.Hour).UnixMilli()}
+	path := filepath.Join(c.claude, "sessions", "session.json")
+	syncSession := func(old map[string]observed) map[string]observed {
+		if err := writeJSON(path, r); err != nil {
+			t.Fatal(err)
+		}
+		return c.syncClaude(ctx, old)
+	}
+	seen := syncSession(nil)
+	var list p.Agents
+	get := func() p.Agent {
+		list = p.Agents{}
+		if _, err := c.call(ctx, "/agents", nil, &list, time.Second); err != nil || len(list.Agents) != 1 {
+			t.Fatalf("agent: %v %v", list, err)
+		}
+		return list.Agents[0]
+	}
+	if _, _, err := c.poll(ctx, c.identity("claude", firstID), 0, true, 0); err != nil {
+		t.Fatal(err)
+	}
+	when, err := time.Parse(time.RFC3339Nano, get().LastActive)
+	if err != nil || when.UnixMilli() != r.UpdatedAt {
+		t.Fatalf("activity reset: %v %v", when, err)
+	}
+	r.Status = "busy"
+	syncSession(seen)
+	if get().LastActive != "" {
+		t.Fatal("busy session still hidden")
 	}
 }

@@ -305,3 +305,21 @@ func TestDisconnectNeverReplaysSend(t *testing.T) {
 		t.Fatal("replayed an ambiguous send")
 	}
 }
+
+func TestVerifyCleansUpBothMailboxes(t *testing.T) {
+	c := sandbox(t)
+	testServer(t, &c, "")
+	ctx := t.Context()
+	if c.verify(ctx) == nil {
+		t.Fatal("expected a missing-daemon error")
+	}
+	startDaemon(t, c)
+	t.Setenv("CHAT_AS", "real-session")
+	if err := c.verify(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var list p.Agents
+	if _, err := c.call(ctx, "/agents", nil, &list, time.Second); err != nil || len(list.Agents) != 0 {
+		t.Fatalf("leaked mailbox: %+v %v", list, err)
+	}
+}

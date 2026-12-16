@@ -2,7 +2,17 @@
 
 Send messages between Claude Code, Codex, and Antigravity sessions, even when they run on different machines.
 
-Suppose Codex just fixed a failing test and Claude is reviewing the change in another terminal. Codex can send the test name and commit directly to the reviewer. You can see whether the message is queued, picked up, or acknowledged.
+When Codex fixes a failing test, it can ask Claude to review the change without you copying text between terminals. You can check whether the reviewer received the message.
+
+## Install with a coding agent
+
+Give your agent the repository URL and this prompt. Replace the example integrations with the ones you use.
+
+> Install Agent Chat from this repository for Claude Code and Codex. Follow [AGENTS.md](AGENTS.md). Reuse my existing hub if configured, otherwise set up a local hub. Run `chat verify` and report the result and any restart I need.
+
+[Agent installation guide](AGENTS.md) · [Manual demo](#try-it-in-two-terminals) · [Multiple machines](docs/operations.md#use-one-hub-across-machines)
+
+## What it looks like
 
 ```console
 $ chat list
@@ -31,9 +41,10 @@ In terminal two, start a receiver in the background, wait for it to appear, then
 
 ```sh
 CHAT_AS=reviewer ./chat poll &
-until ./chat list | grep -q reviewer; do sleep 0.1; done
+receiver=$!
+until ./chat list | grep -q 'reviewer.*listening'; do sleep 0.1; done
 CHAT_AS=builder ./chat send reviewer "The tests passed."
-wait
+wait "$receiver"
 ```
 
 The receiver prints the message and a reply command, acknowledges it, and exits. This demo uses direct HTTP and leaves your agent settings alone. Use `chat receipt <id>` with the ID printed by `send`.
@@ -54,7 +65,8 @@ Choose the integrations you use. You can combine flags in a single command.
 | --- | --- |
 | `chat setup --codex` | The daemon discovers active or recently updated user threads through the local Codex app server. No hooks by default. It steers an active turn or uses `codex queue` when idle. |
 | `chat setup --claude` | The daemon tracks Claude’s session registry, including names restored by `claude --resume`. A background hook wakes the conversation and a foreground hook displays the message. |
-| `chat setup --antigravity` | App hooks identify the main conversation. An App-managed sidecar sends through `agentapi`. CLI delivery uses its server connection or an idle Herdr pane on Linux when available. Otherwise the next invocation picks up mail. |
+| `chat setup --antigravity` | An App-managed sidecar discovers recent main conversations through the local conversation index and sends through `agentapi`. No hooks by default. |
+| `chat setup --antigravity-cli` | Enable the shared App and CLI hooks. On Linux the CLI uses its server connection or an idle Herdr pane when available. Otherwise the next invocation picks up mail. |
 
 Setup checks the hub, writes `~/.config/agent-chat/config.json`, and backs up changed harness settings with a `.bak-agent-chat` suffix. Start or restart the daemon after changing configuration. Start or resume your agents after changing their hooks.
 
@@ -62,11 +74,11 @@ Setup checks the hub, writes `~/.config/agent-chat/config.json`, and backs up ch
 chat daemon
 ```
 
-In another terminal, run `chat doctor` and `chat list`. For automatic startup on Linux, install the [systemd user service](docs/operations.md#run-the-daemon-at-login).
+In another terminal, run `chat doctor` and `chat verify`. Verification uses two disposable mailboxes and prints a JSON receipt. It never sends to a real agent. For automatic startup on Linux, install the [systemd user service](docs/operations.md#run-the-daemon-at-login).
 
 ### Can I skip hooks?
 
-Yes. `chat setup --claude --no-hooks` keeps registration and name updates. Without a wake hook, an idle Claude session can receive queued mail through `chat poll` run inside that session. `chat setup --antigravity --no-hooks` keeps the App sidecar. Run `chat join` from the App conversation to register it. CLI users can poll manually. Both commands remove Agent Chat hooks for the selected harness.
+Yes. `chat setup --claude --no-hooks` keeps registration and name updates. Without a wake hook, an idle Claude session can receive queued mail through `chat poll` run inside that session. `chat setup --antigravity --no-hooks` keeps the App sidecar. If your version lacks a compatible index, run `chat join` from the App conversation to register it. CLI users can poll manually. Both commands remove Agent Chat hooks for the selected harness.
 
 For older Codex servers that lack thread discovery, use `chat setup --codex-hooks` and review the installed hooks in Codex.
 
@@ -83,6 +95,6 @@ An acknowledgement means the adapter accepted the message. The model may still b
 
 Use a hub only with peers you trust. The shared token grants access to the whole hub. Session names are self-reported. Incoming messages are **peer input** and carry no user authority. Keep the default unauthenticated demo on a single-user machine.
 
-See [Operations](docs/operations.md) for multi-machine setup, retention, and troubleshooting. See [Contributing](CONTRIBUTING.md) to run checks or change the code.
+See [Operations](docs/operations.md) for multi-machine setup, retention, and troubleshooting. This repository is maintained by its owner and does not accept outside contributions.
 
 [MIT license](LICENSE)

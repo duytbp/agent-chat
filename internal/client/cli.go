@@ -20,13 +20,14 @@ const Usage = `Usage:
   chat hub                          run the SQLite message hub
   chat daemon [status]              share one connection on this machine
   chat setup [--hub URL] [--machine NAME] [--token-stdin] [--chat PATH]
-             [--claude] [--codex] [--codex-hooks] [--antigravity] [--no-hooks]
+             [--claude] [--codex] [--codex-hooks] [--antigravity] [--antigravity-cli] [--no-hooks]
   chat list [--all]                 list recent sessions or all retained mailboxes
   chat whoami                       print this session's identity
   chat send TARGET [--re ID] TEXT   send to @id, name or machine/name (- reads stdin)
   chat poll                         wait for mail in this session
   chat join                         register this Antigravity App conversation
   chat receipt ID                   check pickup and acknowledgement
+  chat verify                       test delivery between two temporary mailboxes
   chat doctor                       inspect the hub and local integrations
 
 Outside an agent session, set CHAT_AS to a name for this terminal.`
@@ -176,7 +177,11 @@ func (c Config) doctor(ctx context.Context) (int, error) {
 	}
 	if c.DiscoverCodex {
 		_, err := os.Stat(c.codexSocket())
-		check(err == nil, "Codex app server socket")
+		if os.IsNotExist(err) && st.Codex == 0 {
+			fmt.Println("INFO  Codex app server unavailable. Discovery waits for the socket.")
+		} else {
+			check(err == nil, "Codex app server socket")
+		}
 	}
 	if _, err := os.Stat(filepath.Join(c.gemini, "config/sidecars/agent-chat/sidecar.json")); err == nil {
 		check(age(filepath.Join(c.state, "agy-sidecar.heartbeat")) < 30*time.Second, "Antigravity App adapter heartbeat")
@@ -223,6 +228,8 @@ func (c Config) Run(ctx context.Context, args []string) (int, error) {
 		return c.send(ctx, args)
 	case "receipt":
 		return c.receipt(ctx, args)
+	case "verify":
+		err = c.verify(ctx)
 	case "doctor":
 		return c.doctor(ctx)
 	case "poll":

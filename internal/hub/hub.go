@@ -235,7 +235,11 @@ func (h *Hub) post(path string, body []byte, c *connection) p.Reply {
 			if _, err := seen(h.db, req.Identity, true); err != nil {
 				return failed(err)
 			}
-			delete(h.active, req.Session)
+			if req.ActiveAt > 0 && req.ActiveAt <= time.Now().UnixMilli() {
+				h.active[req.Session] = time.UnixMilli(req.ActiveAt)
+			} else {
+				delete(h.active, req.Session)
+			}
 		}
 		return p.Response(200, map[string]bool{"ok": true})
 	case "/send":
@@ -316,7 +320,7 @@ func (h *Hub) dispatch(u *url.URL, body []byte, c *connection) (p.Reply, *waiter
 	}
 	if idle, _ := strconv.Atoi(q.Get("idleMs")); idle > 0 && idle <= 86400000 {
 		h.active[me.Session] = time.Now().Add(-time.Duration(idle) * time.Millisecond)
-	} else {
+	} else if q.Has("idleMs") {
 		delete(h.active, me.Session)
 	}
 	h.wake(me.Session)

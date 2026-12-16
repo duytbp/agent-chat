@@ -15,6 +15,8 @@ import (
 )
 
 type registry struct {
+	UpdatedAt, StartedAt              int64
+	Status, ProcStart                 string
 	PID                               int
 	SessionID, Name, Kind, Entrypoint string
 }
@@ -35,7 +37,7 @@ func (c Config) lookup(id string) (registry, bool) {
 			continue
 		}
 		var reg registry
-		if readJSON(filepath.Join(dir, entry.Name()), &reg) == nil && reg.SessionID == id && alive(reg.PID) {
+		if readJSON(filepath.Join(dir, entry.Name()), &reg) == nil && reg.SessionID == id && reg.running() {
 			return reg, true
 		}
 	}

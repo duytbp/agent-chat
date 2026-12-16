@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 )
 
-const Version = "0.1.0"
+const Version = "0.1.1"
 const MaxWait = 120
 const MaxBatch = 20
 const MaxBody = 16384
@@ -34,11 +34,12 @@ func Short(s string) string { return s[:min(8, len(s))] }
 
 type Request struct {
 	Identity
-	Ack     []int64 `json:"ack,omitempty"`
-	AckOnly bool    `json:"ackOnly,omitempty"`
-	To      string  `json:"to,omitempty"`
-	Body    string  `json:"body,omitempty"`
-	Re      *int64  `json:"re,omitempty"`
+	Ack      []int64 `json:"ack,omitempty"`
+	ActiveAt int64   `json:"activeAt,omitempty"`
+	AckOnly  bool    `json:"ackOnly,omitempty"`
+	To       string  `json:"to,omitempty"`
+	Body     string  `json:"body,omitempty"`
+	Re       *int64  `json:"re,omitempty"`
 }
 
 type Agent struct {

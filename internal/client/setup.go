@@ -208,6 +208,7 @@ func (c Config) setup(ctx context.Context, args []string) (int, error) {
 	codex := fs.Bool("codex", false, "monitor Codex sessions")
 	legacy := fs.Bool("codex-hooks", false, "also install Codex fallback hooks")
 	agy := fs.Bool("antigravity", false, "install Antigravity adapter")
+	cli := fs.Bool("antigravity-cli", false, "enable shared App and CLI hooks")
 	disable := fs.Bool("no-hooks", false, "remove Agent Chat hooks for selected integrations")
 	token := fs.Bool("token-stdin", false, "read hub token from stdin")
 	fs.StringVar(&c.Hub, "hub", c.Hub, "hub URL")
@@ -216,7 +217,7 @@ func (c Config) setup(ctx context.Context, args []string) (int, error) {
 	if err := fs.Parse(args); err != nil {
 		return 2, err
 	}
-	if fs.NArg() != 0 || *disable && *legacy || !filepath.IsAbs(c.binary) {
+	if fs.NArg() != 0 || *disable && (*legacy || *cli) || !filepath.IsAbs(c.binary) {
 		return 2, errors.New("invalid setup options")
 	}
 	c.Hub = strings.TrimRight(c.Hub, "/")
@@ -255,8 +256,8 @@ func (c Config) setup(ctx context.Context, args []string) (int, error) {
 			return 1, err
 		}
 	}
-	if *agy {
-		if err := c.setupAgy(*disable); err != nil {
+	if *agy || *cli {
+		if err := c.setupAgy(!*cli); err != nil {
 			return 1, err
 		}
 	}

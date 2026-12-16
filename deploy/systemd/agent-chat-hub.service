@@ -1,0 +1,13 @@
+[Unit]
+Description=Agent Chat message hub
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/chat hub
+Environment=CHAT_TOKEN_FILE=%h/.config/agent-chat/hub-token
+Restart=on-failure
+RestartSec=2
+UMask=0077
+
+[Install]
+WantedBy=default.target

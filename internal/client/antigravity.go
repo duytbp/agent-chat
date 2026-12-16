@@ -150,6 +150,7 @@ func (c Config) sidecar(ctx context.Context) error {
 			pause(ctx, 5*time.Minute)
 		}
 	}()
+	go c.monitorApp(ctx)
 	group.run(ctx)
 	return nil
 }

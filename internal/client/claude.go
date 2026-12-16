@@ -13,11 +13,32 @@ import (
 type observed struct {
 	pid       int
 	name      string
+	activity  int64
 	refreshed time.Time
 }
 
+func (r registry) running() bool {
+	if !alive(r.PID) {
+		return false
+	}
+	// Ignore a stale registry file if the OS has since reused its PID.
+	if r.ProcStart != "" {
+		if started := processInfo(r.PID).started; started != "" && started != r.ProcStart {
+			return false
+		}
+	}
+	return true
+}
+
+func (r registry) activity() int64 {
+	if r.Status != "idle" {
+		return 0
+	}
+	return max(r.UpdatedAt, r.StartedAt)
+}
+
 func (r registry) interactive() bool {
-	return r.Entrypoint == "cli" && (r.Kind == "interactive" || r.Kind == "bg") && p.SessionID.MatchString(r.SessionID) && alive(r.PID)
+	return r.Entrypoint == "cli" && (r.Kind == "interactive" || r.Kind == "bg") && p.SessionID.MatchString(r.SessionID) && r.running()
 }
 
 // Claude may first publish a generated name and restore the user's name
@@ -41,7 +62,7 @@ func (c Config) syncClaude(ctx context.Context, previous map[string]observed) ma
 			continue
 		}
 		old := previous[id]
-		if old.name == me.Name && old.pid == reg.PID && time.Since(old.refreshed) < 45*time.Second {
+		if old.name == me.Name && old.pid == reg.PID && old.activity == reg.activity() && time.Since(old.refreshed) < 45*time.Second {
 			next[id] = old
 			continue
 		}
@@ -50,9 +71,9 @@ func (c Config) syncClaude(ctx context.Context, previous map[string]observed) ma
 		if c.ended(id, reg.PID) {
 			continue
 		}
-		_, err := c.call(ctx, "/register", p.Request{Identity: me}, nil, 2*time.Second)
+		_, err := c.call(ctx, "/register", p.Request{Identity: me, ActiveAt: reg.activity()}, nil, 2*time.Second)
 		if err == nil {
-			next[id] = observed{reg.PID, me.Name, time.Now()}
+			next[id] = observed{pid: reg.PID, name: me.Name, activity: reg.activity(), refreshed: time.Now()}
 		}
 	}
 	return next
