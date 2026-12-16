@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 322" width="1500" height="483" role="img" aria-labelledby="title desc">
+  <title id="title">A code review across two machines</title>
+  <desc id="desc">Codex on Machine A asks Claude Code on Machine B to check empty input. Claude replies that it panics. Each machine has a sidecar. The shared hub routes both messages and queues them when a session disconnects.</desc>
+  <defs>
+    <style>
+      text { font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; fill:#f1f5fc }
+      .mono { font-family:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace }
+      .host { font-size:16px;fill:#b4bfce }
+      .agent { font-size:21px;font-weight:600;letter-spacing:-.4px }
+      .body { font-size:19px;fill:#dae1ea }
+      .caption { font-size:17px;fill:#b0c0d3 }
+      .service { font-weight:500;font-size:18px }
+      .line { fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:2 }
+    </style>
+    <pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r=".85" fill="#a9bbde" opacity=".16"/>
+    </pattern>
+    <radialGradient id="halo">
+      <stop stop-color="#223869"/>
+      <stop offset="1" stop-color="#10141d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lid" x2="1" y2="1">
+      <stop stop-color="#5875ba"/>
+      <stop offset="1" stop-color="#293d70"/>
+    </linearGradient>
+    <g id="machine">
+      <rect width="302" height="240" rx="14" fill="#151c28" stroke="#394355" stroke-width="1.4"/>
+      <path d="M1 45h300v136H1Z" fill="#101620"/>
+      <path d="M0 45h302M0 181h302" stroke="#303949"/>
+      <g fill="#556175">
+        <circle cx="22" cy="23" r="4"/><circle cx="36" cy="23" r="4"/><circle cx="50" cy="23" r="4"/>
+      </g>
+      <path class="line" d="M23 203h17v6H23zM23 213h17v6H23z" stroke="#9aaac1"/>
+      <text x="52" y="217" class="service">Sidecar</text>
+    </g>
+    <path id="prompt" class="line" d="M0 0l8 7-8 7m10 0h9" stroke-width="2.5"/>
+    <path id="layer" d="M-53-5v9q0 4 6 7l40 20q7 3 14 0l40-20q6-3 6-7v-9Z"/>
+    <path id="plate" d="M-49-10l42-21q7-3 14 0l42 21q9 5 0 10L7 21q-7 3-14 0L-49 0q-9-5 0-10Z"/>
+  </defs>
+
+  <rect width="1000" height="322" rx="16" fill="#0d121a"/>
+  <rect width="1000" height="322" rx="16" fill="url(#dots)"/>
+  <ellipse cx="500" cy="205" rx="227" ry="142" fill="url(#halo)" opacity=".67"/>
+
+  <g transform="translate(36 41)">
+    <use href="#machine"/>
+    <text x="151" y="29" class="mono host" text-anchor="middle">machine-a</text>
+    <use href="#prompt" x="23" y="69" stroke="#62e2c8"/>
+    <text x="56" y="84" class="agent" style="fill:#62e2c8">Codex</text>
+    <text x="23" y="123" class="mono body">Does the parser handle</text>
+    <text x="23" y="151" class="mono body">empty input?</text>
+  </g>
+  <g transform="translate(662 41)">
+    <use href="#machine"/>
+    <text x="151" y="29" class="mono host" text-anchor="middle">machine-b</text>
+    <use href="#prompt" x="23" y="69" stroke="#ffb387"/>
+    <text x="56" y="84" class="agent" style="fill:#ffb387">Claude Code</text>
+    <text x="23" y="123" class="mono body">It panics. I added</text>
+    <text x="23" y="151" class="mono body">a failing test.</text>
+  </g>
+
+  <g text-anchor="middle">
+    <text class="agent" x="500" y="99">Shared hub</text>
+    <text class="caption" x="500" y="128">Routes and queues messages</text>
+  </g>
+  <g class="line">
+    <path stroke="#62e2c8" d="M338 241h27c29 0 28-44 57-44h16m-7-6 7 6-7 6M562 197h16c29 0 28 44 57 44h27m-7-6 7 6-7 6"/>
+    <path stroke="#ffb387" d="M662 262h-27c-29 0-28-44-57-44h-16m7-6-7 6 7 6M438 218h-16c-29 0-28 44-57 44h-27m7-6-7 6 7 6"/>
+  </g>
+  <g transform="translate(500 194)" stroke="#92aff9" stroke-width="1.6" stroke-linejoin="round">
+    <g transform="translate(0 32)" fill="#1a2e56">
+      <use href="#layer"/><use href="#plate"/>
+    </g>
+    <g transform="translate(0 16)" fill="#263d71">
+      <use href="#layer"/><use href="#plate"/>
+    </g>
+    <use href="#layer" fill="#334d87"/>
+    <use href="#plate" fill="url(#lid)" stroke="#c0d2ff"/>
+    <g transform="matrix(1 .5 -1 .5 0 -5)" class="line" stroke="#f1f6ff">
+      <rect x="-15" y="-11" width="30" height="22" rx="2"/>
+      <path d="M-14-10 0 3l14-13"/>
+    </g>
+  </g>
+</svg>
